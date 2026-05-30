@@ -135,6 +135,40 @@ El service worker (instalable + offline) **requiere HTTPS** o `localhost`. Por u
 
 ---
 
+## ☁️ Deploy en Vercel (con PostgreSQL)
+
+Vercel es serverless, así que **no sirve SQLite** (filesystem efímero). La app usa
+**PostgreSQL**. Pasos:
+
+1. **Creá una Postgres gratis.** Lo más fácil: en el dashboard de Vercel → **Storage →
+   Create Database → Postgres** (te da las conexiones). O usá [Neon](https://neon.tech).
+2. **Anotá las dos cadenas de conexión:** la **pooled** (host con `-pooler`) y la
+   **directa** (sin `-pooler`).
+3. **Cargá las variables de entorno en Vercel** (Project → Settings → Environment
+   Variables), para *Production* (y *Preview* si querés):
+
+   | Variable | Valor |
+   | --- | --- |
+   | `DATABASE_URL` | la cadena **pooled** (`...-pooler...?sslmode=require`) |
+   | `DIRECT_URL` | la cadena **directa** (sin `-pooler`) |
+   | `ANTHROPIC_API_KEY` | tu clave de Anthropic (o vacía) |
+   | `ANTHROPIC_MODEL` | `claude-sonnet-4-6` |
+
+4. **Creá las tablas en la base (una sola vez).** Desde tu compu, con esas mismas
+   conexiones en tu `.env`:
+   ```bash
+   npx prisma db push        # crea las tablas
+   npx prisma db seed        # opcional: 3 metas + ejercicios + plantillas
+   ```
+5. **Deploy:** importá el repo en Vercel y dale *Deploy* (o `git push`). El build corre
+   `prisma generate && next build`, así que el cliente de Prisma siempre se genera.
+
+> El build **no se conecta a la base** (las páginas son `force-dynamic`), así que no
+> falla por temas de DB. Si algo falla en runtime con "tabla no existe", es que faltó
+> el paso 4 (`prisma db push`).
+
+Bonus: al estar en Vercel con HTTPS, la **PWA sí se puede instalar** en el celular.
+
 ## 💾 Backup de tus datos
 
 En **Datos / Backup** podés:
